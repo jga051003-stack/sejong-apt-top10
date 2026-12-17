@@ -123,7 +123,7 @@
     };
   }
 
-  const routes = { '/api/top': top, '/api/apt': apt, '/api/nearby': nearby, '/api/commerce': commerce, '/api/office': () => load('office.json') };
+  const routes = { '/api/roster': () => load('roster.json'), '/api/top': top, '/api/apt': apt, '/api/nearby': nearby, '/api/commerce': commerce, '/api/office': () => load('office.json') };
   window.STATIC_API = url => {
     const u = new URL(url, location.href);
     return routes[u.pathname.slice(u.pathname.indexOf('/api/'))](Object.fromEntries(u.searchParams));

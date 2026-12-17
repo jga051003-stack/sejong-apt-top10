@@ -94,3 +94,11 @@ dl{display:grid;grid-template-columns:52px 1fr;gap:6px}dt{color:#e6c675}dd a{col
 .list{max-height:640px;overflow-y:auto}
 .exporting .list{max-height:none}
 @media print{.list{max-height:none;overflow:visible}}
+#aptq{margin-bottom:10px;min-width:220px}
+.dongbox{margin-top:14px}.dongbox h3{border-bottom:2px solid var(--navy);padding-bottom:4px}
+.aptgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px}
+.aptgrid button{display:flex;justify-content:space-between;gap:8px;align-items:center;text-align:left;border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 10px;font:inherit;font-size:13px;color:inherit;cursor:pointer}
+.aptgrid button:hover{background:#f1f4f9}.aptgrid button.on{background:#eef3fb;border-color:var(--navy);font-weight:700}
+.aptgrid em{font-style:normal;color:var(--navy);white-space:nowrap;font-size:12px}
+.exporting #aptq{display:none}
+@media print{#aptq{display:none}.dongbox{break-inside:avoid}}

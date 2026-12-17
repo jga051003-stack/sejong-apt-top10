@@ -43,6 +43,8 @@ const today = new Date().toLocaleDateString('sv-SE');
   let html = fs.readFileSync(path.join(OUT, 'index.html'), 'utf8')
     .replace('<script src="app.js">', '<script src="rules.js"></script>\n<script src="static-api.js"></script>\n<script src="app.js">')
     .replace('국토교통부 실거래가 공개자료 기반', `국토교통부 실거래가 공개자료 기반 · ${today} 갱신`);
+  const v = Date.now();
+  html = html.replace(/(src|href)="(app\.js|static-api\.js|rules\.js|style\.css)"/g, `$1="$2?v=${v}"`);
   write('index.html', html);
   write('.nojekyll', '');
 

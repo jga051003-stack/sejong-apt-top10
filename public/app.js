@@ -76,12 +76,43 @@ async function loadTop() {
   }
 }
 
+/* ---------- 동별 전체 아파트 ---------- */
+let book = [];
+async function loadAll() {
+  try {
+    const byId = new Map();
+    for (const r of await get('/api/roster')) {
+      const a = byId.get(r.id) || byId.set(r.id, { id: r.id, name: r.name, dong: r.dong.split(' ')[0] }).get(r.id);
+      if (r.type === 'sale') a.sale = r;
+    }
+    book = [...byId.values()];
+    renderAll();
+  } catch (e) {
+    $('#allBody').textContent = '불러오지 못했습니다: ' + e.message;
+  }
+}
+function renderAll() {
+  if (!book.length) return;
+  const q = $('#aptq').value.trim();
+  const list = book.filter(a => (!state.dong || a.dong === state.dong) && a.name.includes(q));
+  const groups = {};
+  list.forEach(a => (groups[a.dong] ||= []).push(a));
+  const names = Object.keys(groups).sort((a, b) => /[읍면]$/.test(a) - /[읍면]$/.test(b) || a.localeCompare(b, 'ko'));
+  $('#allNote').textContent = `${state.dong || '세종시 전체'} ${list.length}개 단지 · 누르면 상세정보 표시 · 금액은 최근 매매 실거래가`;
+  $('#allBody').className = '';
+  $('#allBody').innerHTML = names.map(d => `<div class="dongbox"><h3>${esc(d)} <span class="muted">${groups[d].length}개 단지</span></h3><div class="aptgrid">${
+    groups[d].sort((a, b) => a.name.localeCompare(b.name, 'ko', { numeric: true })).map(a =>
+      `<button data-apt="${esc(a.id)}" class="${a.id === state.id ? 'on' : ''}"><span>${esc(a.name)}</span><em>${a.sale ? money(a.sale.price) : '매매 없음'}</em></button>`).join('')}</div></div>`).join('')
+    || '<p class="muted">검색 결과가 없습니다.</p>';
+}
+
 /* ---------- 상세 ---------- */
 async function select(id) {
   const seq = ++aptSeq;
   state.id = id; state.area = 0; state.group = '';
   apt = null;
   document.querySelectorAll('#list button').forEach(b => b.classList.toggle('on', b.dataset.id === id));
+  document.querySelectorAll('[data-apt]').forEach(b => b.classList.toggle('on', b.dataset.apt === id));
   for (const s of ['#detailBody', '#infra', '#commerce']) { $(s).className = 'loading'; $(s).textContent = '불러오는 중…'; }
   $('#chart').innerHTML = $('#history').innerHTML = $('#areas').innerHTML = '';
   try {
@@ -291,7 +322,9 @@ $('#to').addEventListener('change', loadTop);
 document.addEventListener('click', e => {
   const row = e.target.closest('#list button'), area = e.target.closest('[data-area]'), place = e.target.closest('.place'),
     group = e.target.closest('[data-g]'), store = e.target.closest('[data-s]');
-  if (row) select(row.dataset.id);
+  const pick = e.target.closest('[data-apt]');
+  if (pick) { select(pick.dataset.apt); $('.mapcard').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  else if (row) select(row.dataset.id);
   else if (area) { state.area = +area.dataset.area; renderHistory(); }
   else if (place) focusPlace(places[place.dataset.i]);
   else if (group) {
@@ -301,9 +334,9 @@ document.addEventListener('click', e => {
     if (state.group) for (const s of shown) L.circleMarker([s.lat, s.lng], { radius: 6, color: '#fff', weight: 2, fillColor: '#2a78d6', fillOpacity: .9 }).bindPopup(esc(s.name)).addTo(poiLayer);
   } else if (store) focusPlace(shown[store.dataset.s]);
 });
-document.addEventListener('input', e => { if (e.target.id === 'q') renderStores(); });
+document.addEventListener('input', e => { if (e.target.id === 'q') renderStores(); if (e.target.id === 'aptq') renderAll(); });
 
-$('#dong').addEventListener('change', e => { state.dong = e.target.value; loadTop(); });
+$('#dong').addEventListener('change', e => { state.dong = e.target.value; loadTop(); renderAll(); });
 
 /* ---------- 인쇄 · PDF ---------- */
 $('#print').onclick = () => window.print();
@@ -346,4 +379,5 @@ $('#to').value = iso(new Date());
 $('#from').value = iso(new Date(Date.now() - 90 * 864e5));
 $('#to').max = $('#from').max = $('#to').value;
 loadTop();
+loadAll();
 loadYakdo();

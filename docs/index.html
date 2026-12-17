@@ -6,7 +6,7 @@
 <title>세종시 아파트 TOP10</title>
 <link rel="icon" href="logo.svg">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=1797510228547">
 </head>
 <body>
 <header>
@@ -54,6 +54,12 @@
       <div id="map"></div>
       <div class="maplinks" id="mapLinks"></div>
     </div>
+  </section>
+
+  <section class="card" id="all">
+    <h2>동별 전체 아파트 <span class="muted" id="allNote">아파트를 누르면 상세정보가 바뀝니다 · 금액은 최근 매매 실거래가</span></h2>
+    <input type="search" id="aptq" placeholder="아파트 이름 검색" aria-label="아파트 이름 검색">
+    <div id="allBody" class="loading">불러오는 중…</div>
   </section>
 
   <section class="card" id="detail">
@@ -110,8 +116,8 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="rules.js"></script>
-<script src="static-api.js"></script>
-<script src="app.js"></script>
+<script src="rules.js?v=1797510228547"></script>
+<script src="static-api.js?v=1797510228547"></script>
+<script src="app.js?v=1797510228547"></script>
 </body>
 </html>

@@ -444,7 +444,7 @@ async function apiOffice() {
 }
 
 /* ---------- HTTP ---------- */
-const routes = { '/api/top': apiTop, '/api/apt': apiApt, '/api/nearby': apiNearby, '/api/commerce': apiCommerce, '/api/office': apiOffice };
+const routes = { '/api/roster': roster, '/api/top': apiTop, '/api/apt': apiApt, '/api/nearby': apiNearby, '/api/commerce': apiCommerce, '/api/office': apiOffice };
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
 
 const server = http.createServer(async (req, res) => {
