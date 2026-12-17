@@ -1,0 +1,4 @@
+config.json
+cache/
+.claude/
+node_modules/

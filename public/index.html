@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>세종시 아파트 TOP10</title>
+<link rel="icon" href="logo.svg">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="wrap head">
+    <div>
+      <h1>세종시 아파트 <em>TOP10</em></h1>
+      <p>국토교통부 실거래가 공개자료 기반</p>
+    </div>
+    <a class="ad" href="tel:010-3819-3805">
+      <img src="logo.svg" alt="국제공인중개사사무소 로고" width="44" height="44">
+      <span><b>국제공인중개사사무소</b><span>매매·전세·월세 상담 <strong>010-3819-3805</strong></span></span>
+    </a>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="filters">
+    <label class="dong">📍 동별
+      <select id="dong"><option value="">세종시 전체</option></select>
+    </label>
+    <div class="seg" id="period" aria-label="조회 기간">
+      <button data-v="day">일간</button><button data-v="week">주간</button><button data-v="month" class="on">월간</button><button data-v="range">기간</button>
+    </div>
+    <div class="range" id="range" hidden>
+      <input type="date" id="from" aria-label="시작일" min="2015-01-01"><span>~</span><input type="date" id="to" aria-label="종료일" min="2015-01-01">
+      <button id="apply" class="btn">조회</button>
+    </div>
+    <div class="seg" id="type" aria-label="거래 유형">
+      <button data-v="sale" class="on">매매</button><button data-v="jeonse">전세</button><button data-v="wolse">월세</button>
+    </div>
+    <div class="seg small" id="sort" aria-label="정렬">
+      <button data-v="price" class="on">가격순</button><button data-v="count">거래량순</button>
+    </div>
+    <div class="tools">
+      <button id="print" class="tool">🖨 인쇄</button>
+      <button id="pdf" class="tool">📄 PDF 저장</button>
+    </div>
+  </div>
+  <p class="summary" id="summary" aria-live="polite"></p>
+
+  <section class="top">
+    <div class="card"><ol id="list" class="list"></ol></div>
+    <div class="card mapcard">
+      <div class="maphead"><h2 id="mapTitle">지도</h2><span id="mapNote" class="muted"></span></div>
+      <div id="map"></div>
+      <div class="maplinks" id="mapLinks"></div>
+    </div>
+  </section>
+
+  <section class="card" id="detail">
+    <h2>단지 상세정보 <span class="muted" id="detailName"></span></h2>
+    <div id="detailBody" class="loading">불러오는 중…</div>
+  </section>
+
+  <section class="card">
+    <h2>최근 12개월 실거래 추이</h2>
+    <div class="chartbar"><div class="chips" id="areas"></div>
+      <div class="legend"><span><i class="c1"></i>매매</span><span><i class="c2"></i>전세(보증금)</span></div></div>
+    <div id="chart"></div>
+    <div id="history"></div>
+  </section>
+
+  <section class="card">
+    <h2>생활인프라 <span class="muted">직선거리 · 도보시간은 추정값 · 항목을 누르면 지도에 표시</span></h2>
+    <div id="infra" class="loading">불러오는 중…</div>
+  </section>
+
+  <section class="card">
+    <div class="rowhead"><h2>주변 상권</h2>
+      <div class="seg small" id="radius"><button data-v="300">300m</button><button data-v="500" class="on">500m</button><button data-v="1000">1km</button></div></div>
+    <div id="commerce" class="loading">불러오는 중…</div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div class="office">
+      <div class="brand"><img src="logo.svg" alt="" width="52" height="52"><h2>국제공인중개사사무소</h2></div>
+      <dl>
+        <dt>대표</dt><dd>안중겸</dd>
+        <dt>전화</dt><dd><a href="tel:010-3819-3805">010-3819-3805</a></dd>
+        <dt>주소</dt><dd>세종시 한누리대로 169<br>(나성동, 세종행복타워 108호)</dd>
+      </dl>
+      <div class="photos">
+        <img src="assets/ceo.jpg" alt="안중겸 대표" class="ceo">
+        <img src="assets/office.webp" alt="국제공인중개사사무소 외관">
+      </div>
+    </div>
+    <div class="yakdo">
+      <h3>오시는 길</h3>
+      <div id="yakdo">약도를 불러오는 중…</div>
+      <div class="maplinks">
+        <a target="_blank" rel="noopener" href="https://map.naver.com/p/search/%EC%84%B8%EC%A2%85%EC%8B%9C%20%ED%95%9C%EB%88%84%EB%A6%AC%EB%8C%80%EB%A1%9C%20169">네이버 지도</a>
+        <a target="_blank" rel="noopener" href="https://map.kakao.com/link/map/국제공인중개사사무소,36.480234,127.261812">카카오맵 길찾기</a>
+      </div>
+    </div>
+  </div>
+  <p class="wrap src">자료: 국토교통부 실거래가·건축물대장, 소상공인시장진흥공단 상가(상권)정보, © OpenStreetMap 기여자. 신고 시점에 따라 실거래 자료는 지연·정정될 수 있으며, 계약 전 반드시 공부를 확인하시기 바랍니다.</p>
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
