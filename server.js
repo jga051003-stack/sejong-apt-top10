@@ -112,6 +112,16 @@ async function deals(months, types = ['trade', 'rent']) {
 const fmtDate = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const addDays = (s, n) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + n); return fmtDate(d); };
 
+// 단지 명부: 최근 10년 안에 거래가 있었던 단지별·유형별 가장 최근 거래
+async function roster() {
+  const latest = new Map();
+  for (const r of await deals(lastMonths(120))) {
+    const k = r.id + r.type;
+    if (!latest.has(k) || latest.get(k).date < r.date) latest.set(k, r);
+  }
+  return [...latest.values()];
+}
+
 async function apiTop(q) {
   const type = ['sale', 'jeonse', 'wolse'].includes(q.type) ? q.type : 'sale';
   const kinds = [type === 'sale' ? 'trade' : 'rent'];
@@ -131,8 +141,10 @@ async function apiTop(q) {
   }
   const area = r => r.dong.split(' ')[0]; // 읍·면은 리 단위를 합침
   const period = rows.filter(r => r.type === type && r.date >= from && r.date <= to);
-  const dongs = Object.entries(period.reduce((o, r) => (o[area(r)] = (o[area(r)] || 0) + 1, o), {}))
-    .map(([name, n]) => ({ name, n }))
+  const all = await roster();
+  const perDong = {};
+  for (const r of new Map(all.map(r => [r.id, r])).values()) perDong[area(r)] = (perDong[area(r)] || 0) + 1;
+  const dongs = Object.entries(perDong).map(([name, n]) => ({ name, n }))
     .sort((a, b) => /[읍면]$/.test(a.name) - /[읍면]$/.test(b.name) || a.name.localeCompare(b.name, 'ko'));
   const inRange = q.dong ? period.filter(r => area(r) === q.dong) : period;
   const rank = type === 'wolse'
@@ -149,7 +161,17 @@ async function apiTop(q) {
   });
   list.sort(q.sort === 'count' ? (a, b) => b.count - a.count || rank(a, b) : rank);
   const avg = k => inRange.length ? Math.round(inRange.reduce((s, r) => s + r[k], 0) / inRange.length) : 0;
-  return { type, from, to, dongs, total: inRange.length, apts: list.length, avgPrice: avg('price'), avgMonthly: avg('monthly'), list: list.slice(0, 10) };
+  const traded = list.length;
+  // 동을 고르면 그 동의 단지를 전부 보여준다 (기간 내 거래 → 이전 거래 → 해당 유형 거래 없음)
+  if (q.dong) {
+    const shown = new Set(list.map(r => r.id)), mine = all.filter(r => area(r) === q.dong);
+    const older = mine.filter(r => r.type === type && !shown.has(r.id)).sort(rank).map(r => ({ ...r, count: 0 }));
+    older.forEach(r => shown.add(r.id));
+    const none = [...new Map(mine.filter(r => !shown.has(r.id)).map(r => [r.id, r])).values()]
+      .sort((a, b) => a.name.localeCompare(b.name, 'ko')).map(r => ({ ...r, count: 0, none: true }));
+    list.push(...older, ...none);
+  }
+  return { type, from, to, dongs, total: inRange.length, apts: traded, avgPrice: avg('price'), avgMonthly: avg('monthly'), list: q.dong ? list : list.slice(0, 10) };
 }
 
 /* ---------- 상가정보(소상공인진흥공단) ---------- */
@@ -448,7 +470,7 @@ const server = http.createServer(async (req, res) => {
     res.end(buf);
   });
 });
-module.exports = { deals, lastMonths, aptBase, building, stores, osmAround, GROUPS, HUBS, BIG, OFFICE, KEY };
+module.exports = { roster, deals, lastMonths, aptBase, building, stores, osmAround, GROUPS, HUBS, BIG, OFFICE, KEY };
 if (require.main === module) server.listen(PORT, '127.0.0.1', () => {
   console.log(`세종시 아파트 TOP10  →  http://localhost:${PORT}`);
   stores().catch(e => console.error('사전 적재 실패:', e.message)); // 첫 화면 지연 감소

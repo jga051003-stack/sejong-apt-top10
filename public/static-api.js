@@ -18,7 +18,7 @@
   };
 
   async function top(q) {
-    const [all, meta] = await Promise.all([load('deals.json'), load('meta.json')]);
+    const [all, meta, book] = await Promise.all([load('deals.json'), load('meta.json'), load('roster.json')]);
     const type = q.type;
     let from, to;
     if (q.period === 'range') {
@@ -31,8 +31,9 @@
     }
     const area = r => r.dong.split(' ')[0];
     const period = all.filter(r => r.type === type && r.date >= from && r.date <= to);
-    const dongs = Object.entries(period.reduce((o, r) => (o[area(r)] = (o[area(r)] || 0) + 1, o), {}))
-      .map(([name, n]) => ({ name, n }))
+    const perDong = {};
+    for (const r of new Map(book.map(r => [r.id, r])).values()) perDong[area(r)] = (perDong[area(r)] || 0) + 1;
+    const dongs = Object.entries(perDong).map(([name, n]) => ({ name, n }))
       .sort((a, b) => /[읍면]$/.test(a.name) - /[읍면]$/.test(b.name) || a.name.localeCompare(b.name, 'ko'));
     const rows = q.dong ? period.filter(r => area(r) === q.dong) : period;
     const rank = type === 'wolse' ? (a, b) => b.monthly - a.monthly || b.price - a.price : (a, b) => b.price - a.price;
@@ -41,7 +42,16 @@
     const list = [...groups.values()].map(g => (g.sort((a, b) => rank(a, b) || b.date.localeCompare(a.date)), { ...g[0], count: g.length }));
     list.sort(q.sort === 'count' ? (a, b) => b.count - a.count || rank(a, b) : rank);
     const avg = k => rows.length ? Math.round(rows.reduce((s, r) => s + r[k], 0) / rows.length) : 0;
-    return { type, from, to, dongs, total: rows.length, apts: list.length, avgPrice: avg('price'), avgMonthly: avg('monthly'), list: list.slice(0, 10) };
+    const traded = list.length;
+    if (q.dong) {
+      const shown = new Set(list.map(r => r.id)), mine = book.filter(r => area(r) === q.dong);
+      const older = mine.filter(r => r.type === type && !shown.has(r.id)).sort(rank).map(r => ({ ...r, count: 0 }));
+      older.forEach(r => shown.add(r.id));
+      const none = [...new Map(mine.filter(r => !shown.has(r.id)).map(r => [r.id, r])).values()]
+        .sort((a, b) => a.name.localeCompare(b.name, 'ko')).map(r => ({ ...r, count: 0, none: true }));
+      list.push(...older, ...none);
+    }
+    return { type, from, to, dongs, total: rows.length, apts: traded, avgPrice: avg('price'), avgMonthly: avg('monthly'), list: q.dong ? list : list.slice(0, 10) };
   }
 
   const info = id => load(`apt/${encodeURIComponent(id)}.json`);

@@ -58,19 +58,17 @@ async function loadTop() {
   try {
     const d = await get('/api/top?' + p);
     if (seq !== topSeq) return;
-    const names = d.dongs.map(x => x.name);
-    if (state.dong && !names.includes(state.dong)) d.dongs.push({ name: state.dong, n: 0 });
-    $('#dong').innerHTML = `<option value="">세종시 전체</option>` + d.dongs.map(x => `<option value="${esc(x.name)}">${esc(x.name)} (${x.n}건)</option>`).join('');
+    $('#dong').innerHTML = `<option value="">세종시 전체</option>` + d.dongs.map(x => `<option value="${esc(x.name)}">${esc(x.name)} (${x.n}개 단지)</option>`).join('');
     $('#dong').value = state.dong;
     const avg = d.type === 'wolse' ? `평균 보증금 ${money(d.avgPrice)} / 월 ${d.avgMonthly}만` : `평균 ${money(d.avgPrice)}`;
-    $('#summary').innerHTML = `<b>${d.from === d.to ? d.to : d.from + ' ~ ' + d.to}</b> 계약 · ${esc(state.dong || '세종시 전체')} · ${TYPE[d.type]} ${d.total}건 (${d.apts}개 단지)${d.total ? ' · ' + avg : ''}` +
+    $('#summary').innerHTML = `<b>${d.from === d.to ? d.to : d.from + ' ~ ' + d.to}</b> 계약 · ${esc(state.dong || '세종시 전체')} · ${TYPE[d.type]} ${d.total}건 (${d.apts}개 단지)${state.dong ? ` · ${esc(state.dong)} 전체 ${d.list.length}개 단지 표시` : ''}${d.total ? ' · ' + avg : ''}` +
       (state.period !== 'range' ? ' · 가장 최근 신고된 계약일 기준' : '');
     if (!d.list.length) { $('#list').innerHTML = '<li class="loading">이 기간에 신고된 거래가 없습니다. 다른 기간을 선택해 주세요.</li>'; return; }
     $('#list').innerHTML = d.list.map((r, i) => `<li><button data-id="${esc(r.id)}">
       <span class="rank">${i + 1}</span>
       <span style="min-width:0"><span class="nm">${esc(r.name)}</span>
-      <span class="meta">${esc(r.dong)} · ${r.area.toFixed(1)}㎡ · ${r.floor}층 · ${r.date.slice(5)} · ${r.count}건</span></span>
-      <span class="price">${priceText(r)}<small>${r.type === 'wolse' ? '보증금 / 월세' : '3.3㎡당 ' + money(Math.round(r.price / r.area * 3.3058))}</small></span>
+      <span class="meta">${esc(r.dong)}${r.none ? ` · ${TYPE[state.type]} 거래 없음` : ` · ${r.area.toFixed(1)}㎡ · ${r.floor}층 · ${r.count ? `${r.date.slice(5)} · ${r.count}건` : `기간 외 최근 거래 ${r.date}`}`}</span></span>
+      <span class="price">${r.none ? '-' : `${priceText(r)}<small>${r.type === 'wolse' ? '보증금 / 월세' : '3.3㎡당 ' + money(Math.round(r.price / r.area * 3.3058))}</small>`}</span>
     </button></li>`).join('');
     select(d.list[0].id);
   } catch (e) {
@@ -101,8 +99,7 @@ function renderDetail(d) {
   const b = d.building || {}, base = d.base, k = d.kapt;
   const K = k.status === 'ok' ? { ...k.basic, ...k.detail } : {};
   const ymd = s => s && String(s).length === 8 ? `${String(s).slice(0, 4)}.${String(s).slice(4, 6)}.${String(s).slice(6)}` : '';
-  const pending = k.status === 'ok' ? '자료 없음' : 'API 신청 필요';
-  const n = (v, unit) => v ? Number(v).toLocaleString() + unit : '자료 없음';
+    const n = (v, unit) => v ? Number(v).toLocaleString() + unit : '자료 없음';
   const latest = t => d.history.find(r => r.type === t);
   const sale = latest('sale');
   const jeonse = sale && d.history.find(r => r.type === 'jeonse' && Math.abs(r.area - sale.area) < 1);
@@ -111,7 +108,7 @@ function renderDetail(d) {
     ['입주일', ymd(K.kaptUsedate) ? ymd(K.kaptUsedate) + ' 이후' : ymd(b.approval) ? ymd(b.approval) + ' 이후' : '자료 없음'],
     ['세대수', n(b.households || K.kaptdaCnt, '세대')],
     ['주차대수', b.parking ? `${b.parking.toLocaleString()}대${b.households ? ` (세대당 ${(b.parking / b.households).toFixed(2)})` : ''}` : '자료 없음'],
-    ['관리비(세대당 월평균)', k.fee?.perHousehold ? `${k.fee.perHousehold.toLocaleString()}원` : pending],
+    ['관리비(세대당 월평균)', k.fee?.perHousehold ? `${k.fee.perHousehold.toLocaleString()}원` : ''],
     ['동수 / 최고층', b.dongs ? `${b.dongs}개동 / ${b.floors || '-'}층` : '자료 없음'],
     ['지하층', b.basement ? `지하 ${b.basement}층` : '자료 없음'],
     ['승강기', n(b.elevators, '대')],
@@ -119,10 +116,10 @@ function renderDetail(d) {
     ['대지면적', n(b.siteArea && Math.round(b.siteArea), '㎡')],
     ['연면적', n(b.totalArea && Math.round(b.totalArea), '㎡')],
     ['건물구조', b.structure || '자료 없음'],
-    ['난방방식', K.codeHeatNm || pending],
-    ['복도유형', K.codeHallNm || pending],
-    ['시공사', K.kaptBcompany || pending],
-    ['관리사무소', K.kaptTel || pending],
+    ['난방방식', K.codeHeatNm || ''],
+    ['복도유형', K.codeHallNm || ''],
+    ['시공사', K.kaptBcompany || ''],
+    ['관리사무소', K.kaptTel || ''],
     ['최근 매매가', sale ? `${money(sale.price)} (${sale.area.toFixed(0)}㎡)` : '12개월 내 없음'],
     ['전세가율', sale && jeonse ? `${Math.round(jeonse.price / sale.price * 100)}% (같은 면적 최근 거래)` : '계산 불가'],
   ];
@@ -133,12 +130,10 @@ function renderDetail(d) {
   $('#detailName').textContent = `${base.name} · 세종특별자치시 ${base.dong} ${base.jibun}${base.road ? ' (' + base.road + ')' : ''}`;
   $('#detailBody').className = '';
   $('#detailBody').innerHTML = `
-    <div class="stats">${stats.map(([a, v]) => `<div class="stat"><span>${a}</span><b>${esc(v)}</b></div>`).join('')}</div>
+    <div class="stats">${stats.filter(([, v]) => v).map(([a, v]) => `<div class="stat"><span>${a}</span><b>${esc(v)}</b></div>`).join('')}</div>
     <div class="sub"><h3>커뮤니티·부대시설 <span class="muted">건축물대장 기준</span></h3>
       <div class="chips">${community.length ? chips(community) : '<span class="muted">대장에 기재된 부대시설 정보가 없습니다.</span>'}</div></div>
-    <div class="sub"><h3>거래된 전용면적</h3><div class="chips">${chips(areas.map(a => `${a}㎡ (약 ${Math.round(a / 3.3058)}평)`))}</div></div>
-    ${k.status === 'unregistered' ? `<p class="notice">관리비·난방·시공사 정보는 공공데이터포털에서 <b>공동주택 단지 목록 / 기본 정보 / 공용관리비</b> API를 추가로 활용신청하면 자동으로 표시됩니다.
-      <a target="_blank" rel="noopener" href="https://www.data.go.kr">data.go.kr</a> · 지금 확인하려면 <a target="_blank" rel="noopener" href="https://www.k-apt.go.kr">K-apt</a></p>` : ''}`;
+    <div class="sub"><h3>거래된 전용면적</h3><div class="chips">${chips(areas.map(a => `${a}㎡ (약 ${Math.round(a / 3.3058)}평)`))}</div></div>`;
 }
 
 /* ---------- 차트·거래표 ---------- */

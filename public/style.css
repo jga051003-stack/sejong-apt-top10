@@ -91,3 +91,6 @@ dl{display:grid;grid-template-columns:52px 1fr;gap:6px}dt{color:#e6c675}dd a{col
   #map{flex:none;height:420px;min-height:0}
   .scroll{max-height:none;overflow:visible}.scroll tbody tr:nth-child(n+21){display:none}th{position:static}
 }
+.list{max-height:640px;overflow-y:auto}
+.exporting .list{max-height:none}
+@media print{.list{max-height:none;overflow:visible}}

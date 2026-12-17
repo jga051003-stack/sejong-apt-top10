@@ -20,7 +20,9 @@ const today = new Date().toLocaleDateString('sv-SE');
   write('data/stores.json', JSON.stringify(stores.map(({ n, l, m, s, lat, lng, bld }) => ({ n, l, m, s, lat: +lat.toFixed(6), lng: +lng.toFixed(6), bld }))));
   console.log('상가', stores.length);
 
-  const ids = [...new Set(rows.map(r => r.id))];
+  const book = await S.roster();
+  write('data/roster.json', JSON.stringify(book));
+  const ids = [...new Set(book.map(r => r.id))];
   let done = 0, noBuilding = 0;
   for (const id of ids) {
     const { base, coord } = await S.aptBase(id);
